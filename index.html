@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE DUEL — Weekly Grind Scoreboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#101318; --panel:#181d25; --panel2:#1f2530; --line:#2a3140;
+  --paper:#edeae2; --mut:#7a8291;
+  --red:#e63b2e; --red-dim:#5a221e; --blue:#2e6bff; --blue-dim:#1e2f5a;
+  --gold:#d8a031; --ok:#39b26a;
+  --disp:'Archivo Black',sans-serif; --body:'Archivo',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ink)}
+body{font-family:var(--body);color:var(--paper);background:var(--ink);min-height:100vh}
+button{font-family:var(--body);cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:var(--body);background:var(--panel2);border:1px solid var(--line);color:var(--paper);border-radius:6px;padding:9px 11px;font-size:14px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+::placeholder{color:var(--mut)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 80px}
+
+/* ---------- fight card header ---------- */
+header{padding:26px 0 18px;border-bottom:1px solid var(--line)}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.25em;color:var(--mut);text-transform:uppercase;text-align:center}
+.card{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-top:10px}
+.fighter{min-width:0}
+.fighter .nm{font-family:var(--disp);font-size:clamp(22px,4.5vw,44px);line-height:1;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fighter .corner{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;margin-top:4px}
+.fighter.f-red{text-align:right}.fighter.f-red .nm{color:var(--red)}.fighter.f-red .corner{color:var(--red)}
+.fighter.f-blue .nm{color:var(--blue)}.fighter.f-blue .corner{color:var(--blue)}
+.vsblock{text-align:center}
+.score{font-family:var(--mono);font-weight:700;font-size:clamp(30px,6vw,58px);line-height:1;display:flex;align-items:baseline;gap:10px}
+.score .vs{font-family:var(--disp);font-size:.35em;color:var(--mut)}
+.score .s-red{color:var(--red)}.score .s-blue{color:var(--blue)}
+.crown{font-size:13px;color:var(--gold);height:16px}
+/* signature: tug-of-war bar */
+.tug{margin-top:16px;height:22px;border-radius:4px;overflow:hidden;display:flex;background:var(--panel2);border:1px solid var(--line);position:relative}
+.tug .t-red{background:linear-gradient(90deg,var(--red) 60%,#ff6a5e);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.tug .t-blue{background:linear-gradient(90deg,#5d8dff,var(--blue) 40%);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.tug .notch{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.7}
+.subline{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:8px;letter-spacing:.08em;flex-wrap:wrap;gap:6px}
+.subline b{color:var(--paper)}
+.streaks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;margin-top:2px}
+.streaks .fire{color:var(--gold)}
+
+/* ---------- tabs ---------- */
+nav{display:flex;gap:4px;margin:18px 0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{font-family:var(--disp);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:10px 16px;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--paper);border-bottom-color:var(--gold)}
+nav button:hover{color:var(--paper)}
+nav .right{margin-left:auto;display:flex;gap:4px}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:1fr 300px;gap:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel h3{font-family:var(--disp);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.panel h3 .act{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:0;text-transform:none}
+.panel h3 .act:hover{text-decoration:underline}
+
+/* tasks */
+.task{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:7px;border:1px solid transparent}
+.task:hover{background:var(--panel2)}
+.task.done .tt{text-decoration:line-through;color:var(--mut)}
+.task.overdue{border-color:var(--red-dim)}
+.chk{width:20px;height:20px;min-width:20px;border:2px solid var(--mut);border-radius:5px;display:grid;place-items:center;font-size:12px;color:var(--ink)}
+.task.done .chk{background:var(--ok);border-color:var(--ok)}
+.task .tt{flex:1;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.task .pts{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--panel2);color:var(--gold);border:1px solid var(--line)}
+.task .day{font-family:var(--mono);font-size:10px;color:var(--mut)}
+.task .del{color:var(--mut);font-size:15px;opacity:0;padding:0 3px}
+.task:hover .del{opacity:1}.task .del:hover{color:var(--red)}
+.empty{color:var(--mut);font-size:13px;padding:10px 8px;font-style:italic}
+.ro .chk{opacity:.45;pointer-events:none}.ro .del{display:none}
+
+/* quick add */
+.qadd{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.qadd input[type=text]{flex:3;min-width:160px}
+.qadd select{flex:1;min-width:70px}
+.qadd input[type=date]{flex:1.4;min-width:120px}
+.btn{background:var(--gold);color:var(--ink);font-weight:700;font-size:13px;border-radius:6px;padding:9px 16px;letter-spacing:.03em}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:var(--panel2);color:var(--paper);border:1px solid var(--line)}
+.btn.danger{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* projects */
+.proj{margin-bottom:16px}
+.proj .ph{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-size:13px;text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;border-left:3px solid var(--gold)}
+.proj .ph .pc{font-family:var(--mono);font-size:11px;color:var(--mut);font-weight:400}
+.proj .ph .del{margin-left:auto;color:var(--mut);opacity:0;font-family:var(--body)}
+.proj:hover .ph .del{opacity:1}
+
+/* AI box */
+.ai{background:linear-gradient(135deg,var(--panel) 60%,#22283a);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+.ai textarea{min-height:60px;resize:vertical;margin-top:8px}
+.ai .row{display:flex;gap:8px;margin-top:8px;align-items:center}
+.ai .hint{font-size:11px;color:var(--mut);font-family:var(--mono)}
+
+/* feed */
+.feed .fi{padding:8px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.feed .fi:last-child{border:none}
+.feed .fi .ts{font-family:var(--mono);font-size:10px;color:var(--mut);display:block;margin-bottom:2px}
+.feed .p1c{color:var(--red);font-weight:700}.feed .p2c{color:var(--blue);font-weight:700}
+
+/* heatmap */
+.hm{display:flex;flex-direction:column;gap:6px}
+.hm .hrow{display:flex;align-items:center;gap:8px}
+.hm .hlabel{font-family:var(--mono);font-size:10px;width:26px;color:var(--mut)}
+.hm .cells{display:flex;gap:3px;flex-wrap:wrap}
+.hm .c{width:13px;height:13px;border-radius:3px;background:var(--panel2)}
+.hm .c.l1{background:#3a2f22}.hm .c.l2{background:#7a5a24}.hm .c.l3{background:var(--gold)}.hm .c.l4{background:#ffd97a}
+
+/* history */
+.hrow2{display:grid;grid-template-columns:70px 1fr auto;gap:12px;padding:12px 8px;border-bottom:1px solid var(--line);align-items:center}
+.hrow2 .wk{font-family:var(--mono);color:var(--mut);font-size:12px}
+.hrow2 .res{font-size:14px}
+.hrow2 .res b.rw{color:var(--red)} .hrow2 .res b.bw{color:var(--blue)}
+.hrow2 .pun{font-size:12px;color:var(--mut);font-style:italic;margin-top:2px}
+.hrow2 .sc{font-family:var(--mono);font-weight:700}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(6,8,12,.82);display:none;place-items:center;z-index:50;padding:16px}
+.modal-bg.open{display:grid}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.modal h2{font-family:var(--disp);text-transform:uppercase;font-size:20px;margin-bottom:14px;letter-spacing:.04em}
+.modal .frow{margin-bottom:12px}
+.modal label{display:block;font-family:var(--mono);font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.wheel-txt{font-family:var(--disp);font-size:18px;text-align:center;min-height:80px;display:grid;place-items:center;padding:14px;background:var(--panel2);border-radius:8px;border:1px solid var(--gold)}
+.punlist{margin-top:10px;max-height:180px;overflow:auto}
+.punlist div{font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.punlist button{color:var(--mut)}.punlist button:hover{color:var(--red)}
+
+/* login */
+#login{max-width:460px;margin:8vh auto;padding:0 16px}
+#login .lg{font-family:var(--disp);font-size:38px;text-transform:uppercase;line-height:1;text-align:center}
+#login .lg .r{color:var(--red)}#login .lg .b{color:var(--blue)}
+#login .sub{text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mut);margin:8px 0 26px;text-transform:uppercase}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pick button{font-family:var(--disp);font-size:16px;text-transform:uppercase;padding:16px;border-radius:8px;border:2px solid var(--line);background:var(--panel)}
+.pick button.pr.on{border-color:var(--red);color:var(--red)}
+.pick button.pb.on{border-color:var(--blue);color:var(--blue)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);color:var(--paper);padding:10px 18px;border-radius:8px;font-size:13px;z-index:60;display:none}
+.sync{font-family:var(--mono);font-size:10px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN / SETUP ============ -->
+<div id="login">
+  <div class="lg"><span class="r" id="lgP1">RED</span> vs <span class="b" id="lgP2">BLUE</span></div>
+  <div class="sub">Weekly grind scoreboard · loser pays</div>
+  <div class="panel">
+    <div class="frow" style="margin-bottom:12px">
+      <label style="display:block;font-family:var(--mono);font-size:11px;color:var(--mut);margin-bottom:6px">WHO ARE YOU?</label>
+      <div class="pick">
+        <button class="pr" id="pickP1" onclick="pick('p1')">Player 1</button>
+        <button class="pb" id="pickP2" onclick="pick('p2')">Player 2</button>
+      </div>
+    </div>
+    <div class="frow" style="margin-bottom:12px">
+      <label style="display:block;font-family:var(--mono);font-size:11px;color:var(--mut);margin-bottom:6px">DATA REPO (owner/name)</label>
+      <input id="inRepo" type="text" placeholder="yourname/duel-data">
+    </div>
+    <div class="frow" style="margin-bottom:12px">
+      <label style="display:block;font-family:var(--mono);font-size:11px;color:var(--mut);margin-bottom:6px">GITHUB TOKEN (fine-grained PAT, contents read/write)</label>
+      <input id="inTok" type="password" placeholder="github_pat_...">
+    </div>
+    <button class="btn" style="width:100%" onclick="doLogin()">ENTER THE RING</button>
+    <p style="font-size:11px;color:var(--mut);margin-top:10px">Token is stored only in this browser (localStorage). See README for setup.</p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div class="wrap" id="app" style="display:none">
+  <header>
+    <div class="kicker">WEEK <span id="hWeek">–</span> · FIGHT CARD · <span id="hDays">–</span> DAYS LEFT · <span class="sync" id="hSync">sync…</span></div>
+    <div class="card">
+      <div class="fighter f-red"><div class="crown" id="crown1"></div><div class="nm" id="hN1">–</div><div class="corner">RED CORNER · <span id="hPlan1"></span></div></div>
+      <div class="vsblock"><div class="score"><span class="s-red" id="hS1">0</span><span class="vs">VS</span><span class="s-blue" id="hS2">0</span></div></div>
+      <div class="fighter f-blue"><div class="crown" id="crown2"></div><div class="nm" id="hN2">–</div><div class="corner">BLUE CORNER · <span id="hPlan2"></span></div></div>
+    </div>
+    <div class="tug"><div class="t-red" id="tugR" style="width:50%"></div><div class="t-blue" id="tugB" style="width:50%"></div><div class="notch"></div></div>
+    <div class="streaks"><span>🔥 <span class="fire" id="hStk1">0</span> day streak</span><span><span class="fire" id="hStk2">0</span> day streak 🔥</span></div>
+    <div class="subline">
+      <span>MIN REQUIREMENT: <b id="hMin">80%</b> OF PLANNED PTS — LOSER BELOW MIN SPINS THE WHEEL</span>
+      <span>SEASON: <b id="hSeason">0 – 0</b></span>
+    </div>
+  </header>
+
+  <nav>
+    <button id="tab-mine" class="on" onclick="setTab('mine')">My Board</button>
+    <button id="tab-rival" onclick="setTab('rival')">Rival</button>
+    <button id="tab-shared" onclick="setTab('shared')">Shared</button>
+    <button id="tab-history" onclick="setTab('history')">History</button>
+    <div class="right">
+      <button onclick="openEndWeek()" style="color:var(--gold)">⏱ End Week</button>
+      <button onclick="openSettings()">⚙</button>
+    </div>
+  </nav>
+
+  <!-- AI quick add -->
+  <div class="ai" id="aiBox">
+    <h3 style="font-family:var(--disp);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">⚡ Claude Quick-Add</h3>
+    <textarea id="aiIn" placeholder="Dump your plan in plain language: 'gym mon/wed/fri, finish the report by thursday 5pts, 1h side project daily'"></textarea>
+    <div class="row">
+      <button class="btn" id="aiBtn" onclick="aiPlan()">Parse into tasks</button>
+      <span class="hint" id="aiHint">Needs an Anthropic API key in ⚙ settings</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div id="boardCol">
+      <!-- daily goals -->
+      <div class="panel" style="margin-bottom:20px">
+        <h3>Today <span id="todayLbl" style="letter-spacing:0"></span><button class="act" id="addTodayBtn" onclick="quickToday()">+ add for today</button></h3>
+        <div id="todayList"></div>
+      </div>
+      <!-- projects -->
+      <div class="panel">
+        <h3>Projects & Tasks <button class="act" id="addProjBtn" onclick="addProject()">+ new project</button></h3>
+        <div id="projList"></div>
+        <div class="qadd" id="qaddRow">
+          <input type="text" id="qTitle" placeholder="New task…" onkeydown="if(event.key==='Enter')addTask()">
+          <select id="qPts"><option value="1">1 pt</option><option value="3" selected>3 pt</option><option value="5">5 pt</option></select>
+          <select id="qProj"></select>
+          <input type="date" id="qDay">
+          <button class="btn" onclick="addTask()">Add</button>
+        </div>
+      </div>
+      <!-- history view -->
+      <div class="panel" id="historyPanel" style="display:none">
+        <h3>Past Weeks</h3>
+        <div id="histList"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel" style="margin-bottom:20px">
+        <h3>Activity Feed</h3>
+        <div class="feed" id="feedList"></div>
+      </div>
+      <div class="panel">
+        <h3>Consistency (10 wks)</h3>
+        <div class="hm" id="hmBox"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal-bg" id="mEnd">
+  <div class="modal">
+    <h2>End of Week <span id="ewWeek"></span></h2>
+    <div id="ewBody"></div>
+    <div class="wheel-txt" id="wheelTxt" style="display:none">…</div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal('mEnd')">Cancel</button>
+      <button class="btn" id="ewSpin" style="display:none" onclick="spinWheel()">🎡 Spin the wheel</button>
+      <button class="btn danger" id="ewConfirm" onclick="confirmEndWeek()">Confirm & reset week</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mSet">
+  <div class="modal">
+    <h2>Settings</h2>
+    <div class="frow"><label>Player 1 name (red)</label><input id="sN1" type="text"></div>
+    <div class="frow"><label>Player 2 name (blue)</label><input id="sN2" type="text"></div>
+    <div class="frow"><label>Minimum requirement (% of planned points)</label><input id="sMin" type="number" min="0" max="100"></div>
+    <div class="frow"><label>Anthropic API key (optional — enables Claude quick-add, stored in this browser only)</label><input id="sKey" type="password" placeholder="sk-ant-..."></div>
+    <div class="frow">
+      <label>Punishment pool</label>
+      <div style="display:flex;gap:8px"><input id="sPunIn" type="text" placeholder="Add a punishment…" onkeydown="if(event.key==='Enter')addPun()"><button class="btn ghost" onclick="addPun()">Add</button></div>
+      <div class="punlist" id="sPunList"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="logout()" style="margin-right:auto">Log out</button>
+      <button class="btn ghost" onclick="closeModal('mSet')">Close</button>
+      <button class="btn" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+   THE DUEL — GitHub-repo-as-database dashboard
+   Data: single JSON file data/state.json in a repo,
+   read/written via GitHub Contents API with a PAT.
+   ===================================================== */
+const LS = localStorage;
+let cfg = { repo: LS.getItem('duel_repo')||'', tok: LS.getItem('duel_tok')||'', me: LS.getItem('duel_me')||'', key: LS.getItem('duel_key')||'' };
+let S = null;          // state.json content
+let sha = null;        // current file sha
+let tab = 'mine';
+let pendingPunishment = null;
+let saving = false;
+
+const $ = id => document.getElementById(id);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const uid = () => Math.random().toString(36).slice(2,9);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const other = p => p==='p1'?'p2':'p1';
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',2600); }
+
+/* ---------- GitHub sync ---------- */
+const API = () => `https://api.github.com/repos/${cfg.repo}/contents/data/state.json`;
+const HDRS = () => ({ 'Authorization':'Bearer '+cfg.tok, 'Accept':'application/vnd.github+json' });
+
+async function pull(){
+  const r = await fetch(API()+'?t='+Date.now(), { headers: HDRS() });
+  if(!r.ok) throw new Error('GitHub read failed ('+r.status+') — check repo name & token');
+  const j = await r.json();
+  sha = j.sha;
+  S = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
+}
+async function push(msg){
+  if(saving) return; saving = true; $('hSync').textContent='saving…';
+  try{
+    const body = { message: msg||'update', sha, content: btoa(unescape(encodeURIComponent(JSON.stringify(S,null,2)))) };
+    let r = await fetch(API(), { method:'PUT', headers:{...HDRS(),'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if(r.status===409 || r.status===422){        // conflict: refetch sha, merge naively (our state wins), retry once
+      const cur = await fetch(API()+'?t='+Date.now(),{headers:HDRS()}).then(x=>x.json());
+      body.sha = cur.sha;
+      r = await fetch(API(), { method:'PUT', headers:{...HDRS(),'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    }
+    if(!r.ok) throw new Error('GitHub write failed ('+r.status+')');
+    const j = await r.json(); sha = j.content.sha;
+    $('hSync').textContent='synced '+new Date().toLocaleTimeString().slice(0,5);
+  }catch(e){ toast('⚠ '+e.message); $('hSync').textContent='sync error'; }
+  saving = false;
+}
+async function refresh(){ try{ await pull(); render(); $('hSync').textContent='synced '+new Date().toLocaleTimeString().slice(0,5);}catch(e){ toast('⚠ '+e.message);} }
+
+/* ---------- scoring ---------- */
+const inWeek = d => d && d >= S.meta.weekStart;
+function scoreOf(p){ return S.tasks.filter(t=>t.owner===p && t.done).reduce((a,t)=>a+t.points,0)
+                         + S.tasks.filter(t=>t.owner==='shared'&&t.done&&t.doneBy===p).reduce((a,t)=>a+t.points,0); }
+function plannedOf(p){ return S.tasks.filter(t=>(t.owner===p)||(t.owner==='shared')).reduce((a,t)=>a+t.points,0); }
+function daysLeft(){ const ws=new Date(S.meta.weekStart); const end=new Date(ws); end.setDate(ws.getDate()+7); return Math.max(0,Math.ceil((end-new Date())/86400000)); }
+
+/* ---------- feed / heatmap / streak ---------- */
+function log(text){ S.feed.unshift({ts:new Date().toISOString(), p:cfg.me, text}); S.feed = S.feed.slice(0,60); }
+function bumpHeat(p){ const d=todayStr(); S.heatmap[p][d]=(S.heatmap[p][d]||0)+1; }
+function bumpStreak(p){
+  const pl=S.players[p], d=todayStr();
+  if(pl.lastGoalDate===d) return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  pl.streak = (pl.lastGoalDate===y.toISOString().slice(0,10)) ? pl.streak+1 : 1;
+  pl.lastGoalDate=d;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const p1=S.players.p1, p2=S.players.p2, s1=scoreOf('p1'), s2=scoreOf('p2');
+  $('hN1').textContent=p1.name; $('hN2').textContent=p2.name;
+  $('hS1').textContent=s1; $('hS2').textContent=s2;
+  $('hWeek').textContent=S.meta.week; $('hDays').textContent=daysLeft();
+  $('hMin').textContent=S.meta.minPercent+'%';
+  $('hSeason').textContent=`${S.meta.seasonWins.p1} – ${S.meta.seasonWins.p2}`;
+  $('hStk1').textContent=p1.streak; $('hStk2').textContent=p2.streak;
+  $('hPlan1').textContent=s1+'/'+plannedOf('p1')+' pts'; $('hPlan2').textContent=s2+'/'+plannedOf('p2')+' pts';
+  $('crown1').textContent = s1>s2?'👑 LEADING':''; $('crown2').textContent = s2>s1?'LEADING 👑':'';
+  const tot=Math.max(1,s1+s2); $('tugR').style.width=(s1/tot*100)+'%'; $('tugB').style.width=(s2/tot*100)+'%';
+
+  const boardOwner = tab==='mine'?cfg.me : tab==='rival'?other(cfg.me) : 'shared';
+  const ro = tab==='rival';
+  $('historyPanel').style.display = tab==='history'?'block':'none';
+  document.querySelectorAll('#boardCol > .panel:not(#historyPanel)').forEach(el=>el.style.display=tab==='history'?'none':'block');
+  $('aiBox').style.display = (tab==='mine'||tab==='shared')?'block':'none';
+  $('qaddRow').style.display = ro?'none':'flex';
+  $('addTodayBtn').style.display = ro?'none':'inline';
+  $('addProjBtn').style.display = ro?'none':'inline';
+  ['mine','rival','shared','history'].forEach(t=>$('tab-'+t).classList.toggle('on',t===tab));
+  $('tab-rival').textContent = S.players[other(cfg.me)].name+"'s Board";
+  $('tab-mine').textContent = 'My Board';
+
+  if(tab!=='history'){
+    // today
+    $('todayLbl').textContent='· '+todayStr();
+    const tToday = S.tasks.filter(t=>t.owner===boardOwner && t.day===todayStr());
+    $('todayList').innerHTML = tToday.length? tToday.map(t=>taskHTML(t,ro)).join('') : '<div class="empty">Nothing planned today. Weak.</div>';
+    // projects
+    const projs = S.projects.filter(p=>p.owner===boardOwner && !p.archived);
+    const loose = S.tasks.filter(t=>t.owner===boardOwner && !t.projectId && t.day!==todayStr());
+    let html = projs.map(pr=>{
+      const ts=S.tasks.filter(t=>t.projectId===pr.id);
+      const done=ts.filter(t=>t.done).length;
+      return `<div class="proj"><div class="ph">${esc(pr.name)} <span class="pc">${done}/${ts.length}</span>
+        ${ro?'':`<button class="del" onclick="delProject('${pr.id}')">✕</button>`}</div>
+        ${ts.map(t=>taskHTML(t,ro)).join('')||'<div class="empty">No tasks yet</div>'}</div>`;
+    }).join('');
+    if(loose.length) html += `<div class="proj"><div class="ph">Loose tasks</div>${loose.map(t=>taskHTML(t,ro)).join('')}</div>`;
+    $('projList').innerHTML = html || '<div class="empty">No projects. Create one and start grinding.</div>';
+    // project select
+    $('qProj').innerHTML = '<option value="">No project</option>'+projs.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  } else {
+    $('histList').innerHTML = S.history.length? S.history.slice().reverse().map(h=>{
+      const w = h.winner==='p1'?'rw':'bw';
+      return `<div class="hrow2"><div class="wk">W${h.week}</div>
+        <div><div class="res"><b class="${w}">${esc(S.players[h.winner].name)}</b> wins</div>
+        ${h.punishment?`<div class="pun">☠ ${esc(S.players[h.loser].name)}: ${esc(h.punishment)}</div>`:''}</div>
+        <div class="sc">${h.scores.p1}–${h.scores.p2}</div></div>`;
+    }).join('') : '<div class="empty">No completed weeks yet.</div>';
+  }
+
+  // feed
+  $('feedList').innerHTML = S.feed.length? S.feed.slice(0,25).map(f=>
+    `<div class="fi"><span class="ts">${f.ts.slice(5,16).replace('T',' ')}</span><span class="${f.p==='p1'?'p1c':'p2c'}">${esc(S.players[f.p]?.name||'')}</span> ${esc(f.text)}</div>`).join('')
+    : '<div class="empty">Silence… for now.</div>';
+
+  // heatmap: last 70 days per player
+  const cells = p => { let out=''; for(let i=69;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=d.toISOString().slice(0,10);
+      const v=S.heatmap[p][k]||0; out+=`<div class="c ${v>=6?'l4':v>=4?'l3':v>=2?'l2':v>=1?'l1':''}" title="${k}: ${v}"></div>`;} return out; };
+  $('hmBox').innerHTML = `<div class="hrow"><div class="hlabel" style="color:var(--red)">${esc(p1.name.slice(0,3).toUpperCase())}</div><div class="cells">${cells('p1')}</div></div>
+                          <div class="hrow"><div class="hlabel" style="color:var(--blue)">${esc(p2.name.slice(0,3).toUpperCase())}</div><div class="cells">${cells('p2')}</div></div>`;
+  $('aiHint').style.display = cfg.key?'none':'inline';
+}
+function taskHTML(t,ro){
+  const overdue = !t.done && t.day && t.day < todayStr();
+  return `<div class="task ${t.done?'done':''} ${overdue?'overdue':''} ${ro?'ro':''}">
+    <button class="chk" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</button>
+    <span class="tt">${esc(t.title)}</span>
+    ${t.day?`<span class="day">${t.day.slice(5)}</span>`:''}
+    <span class="pts">${t.points}p</span>
+    <button class="del" onclick="delTask('${t.id}')">✕</button></div>`;
+}
+
+/* ---------- task ops ---------- */
+async function toggleTask(id){
+  const t=S.tasks.find(x=>x.id===id); if(!t) return;
+  if(t.owner!=='shared' && t.owner!==cfg.me){ toast("Hands off your rival's board 🚫"); return; }
+  t.done=!t.done; t.doneAt=t.done?new Date().toISOString():null;
+  if(t.owner==='shared') t.doneBy = t.done?cfg.me:null;
+  if(t.done){ bumpHeat(cfg.me); bumpStreak(cfg.me); log(`completed "${t.title}" (+${t.points}p)`); }
+  else log(`un-completed "${t.title}"`);
+  render(); await push('task toggle');
+}
+async function addTask(){
+  const title=$('qTitle').value.trim(); if(!title) return;
+  const owner = tab==='shared'?'shared':cfg.me;
+  S.tasks.push({id:uid(), owner, projectId:$('qProj').value||null, title, points:+$('qPts').value, day:$('qDay').value||null, done:false, doneAt:null, createdBy:cfg.me});
+  log(`added task "${title}"`); $('qTitle').value='';
+  render(); await push('add task');
+}
+async function quickToday(){
+  const title=prompt('Task for today:'); if(!title) return;
+  const owner = tab==='shared'?'shared':cfg.me;
+  S.tasks.push({id:uid(), owner, projectId:null, title:title.trim(), points:1, day:todayStr(), done:false, doneAt:null, createdBy:cfg.me});
+  log(`added today-task "${title.trim()}"`); render(); await push('add today task');
+}
+async function delTask(id){
+  const t=S.tasks.find(x=>x.id===id);
+  if(t.owner!=='shared' && t.owner!==cfg.me){ toast('Not yours to delete 🚫'); return; }
+  S.tasks=S.tasks.filter(x=>x.id!==id); render(); await push('delete task');
+}
+async function addProject(){
+  const name=prompt('Project name:'); if(!name) return;
+  S.projects.push({id:uid(), owner: tab==='shared'?'shared':cfg.me, name:name.trim(), archived:false});
+  log(`created project "${name.trim()}"`); render(); await push('add project');
+}
+async function delProject(id){
+  if(!confirm('Delete project and its tasks?')) return;
+  S.projects=S.projects.filter(p=>p.id!==id); S.tasks=S.tasks.filter(t=>t.projectId!==id);
+  render(); await push('delete project');
+}
+
+/* ---------- end week ---------- */
+function openEndWeek(){
+  const s1=scoreOf('p1'), s2=scoreOf('p2');
+  const winner = s1===s2? null : (s1>s2?'p1':'p2');
+  const loser = winner? other(winner):null;
+  pendingPunishment=null; $('wheelTxt').style.display='none'; $('ewSpin').style.display='none';
+  $('ewWeek').textContent=S.meta.week;
+  let html = winner
+    ? `<p style="margin-bottom:8px">🏆 <b style="color:${winner==='p1'?'var(--red)':'var(--blue)'}">${esc(S.players[winner].name)}</b> wins the week <b>${s1}–${s2}</b>.</p>`
+    : `<p style="margin-bottom:8px">Dead even at <b>${s1}–${s2}</b>. No winner, no punishment. Boring.</p>`;
+  if(loser){
+    const need = Math.round(plannedOf(loser)*S.meta.minPercent/100);
+    const got = scoreOf(loser);
+    if(got < need){
+      html += `<p>☠ ${esc(S.players[loser].name)} scored <b>${got}</b> of the required <b>${need}</b> (${S.meta.minPercent}% of planned). <b>The wheel decides their fate.</b></p>`;
+      $('ewSpin').style.display='inline-block';
+    } else {
+      html += `<p>${esc(S.players[loser].name)} lost, but hit the minimum (${got}/${need}). Pride wounded, dignity intact.</p>`;
+    }
+  }
+  html += `<p style="color:var(--mut);font-size:12px;margin-top:10px">Confirming archives this week, clears completed tasks, rolls unfinished dated tasks forward, and starts week ${S.meta.week+1}.</p>`;
+  $('ewBody').innerHTML=html;
+  $('mEnd').classList.add('open');
+}
+function spinWheel(){
+  const pool=S.punishments; if(!pool.length){ toast('Punishment pool is empty — add some in ⚙'); return; }
+  const el=$('wheelTxt'); el.style.display='grid';
+  let n=0; const iv=setInterval(()=>{ el.textContent=pool[Math.floor(Math.random()*pool.length)]; if(++n>14){ clearInterval(iv); pendingPunishment=el.textContent; } },120);
+}
+async function confirmEndWeek(){
+  const s1=scoreOf('p1'), s2=scoreOf('p2');
+  const winner = s1===s2?null:(s1>s2?'p1':'p2');
+  const entry={week:S.meta.week, scores:{p1:s1,p2:s2}, winner:winner||'p1', loser:winner?other(winner):'p2', punishment:pendingPunishment};
+  if(winner){ S.meta.seasonWins[winner]++; S.history.push(entry); log(`— WEEK ${S.meta.week} goes to ${S.players[winner].name} (${s1}–${s2})${pendingPunishment?' · punishment: '+pendingPunishment:''}`); }
+  else S.history.push(entry);
+  // reset: drop completed tasks, roll dated unfinished forward (keep undated), new week start = today
+  S.tasks = S.tasks.filter(t=>!t.done);
+  S.meta.week++; S.meta.weekStart = todayStr();
+  closeModal('mEnd'); render(); await push('end week '+(S.meta.week-1));
+  toast('New week started. Back to the grind. 🥊');
+}
+
+/* ---------- settings ---------- */
+function openSettings(){
+  $('sN1').value=S.players.p1.name; $('sN2').value=S.players.p2.name;
+  $('sMin').value=S.meta.minPercent; $('sKey').value=cfg.key;
+  renderPuns(); $('mSet').classList.add('open');
+}
+function renderPuns(){ $('sPunList').innerHTML=S.punishments.map((p,i)=>`<div><span>${esc(p)}</span><button onclick="rmPun(${i})">✕</button></div>`).join(''); }
+function addPun(){ const v=$('sPunIn').value.trim(); if(!v) return; S.punishments.push(v); $('sPunIn').value=''; renderPuns(); }
+function rmPun(i){ S.punishments.splice(i,1); renderPuns(); }
+async function saveSettings(){
+  S.players.p1.name=$('sN1').value.trim()||'Player 1'; S.players.p2.name=$('sN2').value.trim()||'Player 2';
+  S.meta.minPercent=Math.min(100,Math.max(0,+$('sMin').value||80));
+  cfg.key=$('sKey').value.trim(); LS.setItem('duel_key',cfg.key);
+  closeModal('mSet'); render(); await push('settings');
+}
+function closeModal(id){ $(id).classList.remove('open'); }
+function setTab(t){ tab=t; render(); }
+
+/* ---------- Claude quick-add ---------- */
+async function aiPlan(){
+  const txt=$('aiIn').value.trim(); if(!txt) return;
+  if(!cfg.key){ toast('Add your Anthropic API key in ⚙ settings first'); openSettings(); return; }
+  $('aiBtn').disabled=true; $('aiBtn').textContent='Thinking…';
+  try{
+    const projs=S.projects.filter(p=>p.owner===(tab==='shared'?'shared':cfg.me)&&!p.archived);
+    const sys=`You convert plans into tasks. Today is ${todayStr()} (week starts ${S.meta.weekStart}). Existing projects: ${projs.map(p=>p.id+'='+p.name).join(', ')||'none'}. Respond ONLY with a JSON array, no markdown, of objects: {"title":string,"points":1|3|5,"day":"YYYY-MM-DD"|null,"projectId":string|null}. points: 1=small, 3=normal, 5=heavy. Expand recurring phrases (e.g. "gym mon/wed/fri") into individual dated tasks within the next 7 days. Match projectId only if clearly implied, else null.`;
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,system:sys,messages:[{role:'user',content:txt}]})});
+    if(!r.ok) throw new Error('Anthropic API error '+r.status);
+    const j=await r.json();
+    const text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').replace(/```json|```/g,'').trim();
+    const arr=JSON.parse(text); if(!Array.isArray(arr)) throw new Error('Unexpected AI response');
+    const owner=tab==='shared'?'shared':cfg.me;
+    arr.forEach(t=>S.tasks.push({id:uid(),owner,projectId:t.projectId||null,title:String(t.title).slice(0,140),points:[1,3,5].includes(t.points)?t.points:3,day:t.day||null,done:false,doneAt:null,createdBy:cfg.me}));
+    log(`used Claude to plan ${arr.length} tasks ⚡`); $('aiIn').value='';
+    render(); await push('AI plan');
+    toast(`⚡ ${arr.length} tasks created`);
+  }catch(e){ toast('⚠ '+e.message); }
+  $('aiBtn').disabled=false; $('aiBtn').textContent='Parse into tasks';
+}
+
+/* ---------- login flow ---------- */
+let pickSel = cfg.me||'';
+function pick(p){ pickSel=p; $('pickP1').classList.toggle('on',p==='p1'); $('pickP2').classList.toggle('on',p==='p2'); }
+async function doLogin(){
+  cfg.repo=$('inRepo').value.trim(); cfg.tok=$('inTok').value.trim(); cfg.me=pickSel;
+  if(!cfg.repo||!cfg.tok||!cfg.me){ toast('Fill in all fields and pick your corner'); return; }
+  try{
+    await pull();
+    LS.setItem('duel_repo',cfg.repo); LS.setItem('duel_tok',cfg.tok); LS.setItem('duel_me',cfg.me);
+    start();
+  }catch(e){ toast('⚠ '+e.message); }
+}
+function logout(){ ['duel_repo','duel_tok','duel_me'].forEach(k=>LS.removeItem(k)); location.reload(); }
+function start(){
+  $('login').style.display='none'; $('app').style.display='block';
+  render();
+  setInterval(refresh, 45000);   // poll rival's moves
+}
+(async function init(){
+  $('qDay').value=todayStr();
+  if(cfg.repo&&cfg.tok&&cfg.me){
+    $('inRepo').value=cfg.repo; $('inTok').value=cfg.tok; pick(cfg.me);
+    try{ await pull(); start(); return; }catch(e){ toast('⚠ '+e.message); }
+  }
+  if(pickSel) pick(pickSel);
+})();
+</script>
+</body>
+</html>
